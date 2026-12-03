@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iパス 逆手作問スタジオ｜ITパスポート（2027年度新制度対応）学習アプリ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">iP</div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">iパス 逆手作問スタジオ</h1>
+            <span class="syllabus-badge">2027年度新制度対応</span>
+          </div>
+          <p class="brand-subtitle">解説コピペから丸暗記を防ぐ4択問題を自動生成・弱点克服（完全ローカル動作）</p>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="mini-stat">
+          <span class="mini-stat-label">登録問題</span>
+          <strong id="header-total-count">0</strong><span class="mini-stat-unit">問</span>
+        </div>
+        <div class="mini-stat mini-stat-warn">
+          <span class="mini-stat-label">要復習</span>
+          <strong id="header-weak-count">0</strong><span class="mini-stat-unit">問</span>
+        </div>
+        <button id="btn-theme-toggle" class="btn-icon" type="button" title="ダークモード切替" aria-label="テーマ切替">
+          🌓
+        </button>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="メインメニュー">
+      <button class="nav-tab active" data-tab="create" type="button">
+        <span class="tab-icon">✨</span>問題作成
+      </button>
+      <button class="nav-tab" data-tab="quiz" type="button">
+        <span class="tab-icon">🎯</span>演習・弱点復習
+      </button>
+      <button class="nav-tab" data-tab="list" type="button">
+        <span class="tab-icon">📚</span>問題一覧・分析
+      </button>
+      <button class="nav-tab" data-tab="data" type="button">
+        <span class="tab-icon">💾</span>データ保存・管理
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- トースト通知 -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- ==================== タブ1：問題作成 ==================== -->
+    <section id="panel-create" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">1. 解説テキストを貼り付け</h2>
+            <p class="card-desc">
+              過去問サイトや参考書の「解説文」を貼り付けてください。誤答選択肢の解説や用語定義を抽出し、問い方を変えた4択問題に変換します。
+            </p>
+          </div>
+        </div>
+
+        <div class="sample-bar">
+          <span class="sample-bar-label">お試し解説を挿入：</span>
+          <div id="sample-buttons" class="sample-buttons"></div>
+        </div>
+
+        <textarea
+          id="explanation-input"
+          class="textarea-lg"
+          rows="8"
+          placeholder="【貼り付け例】&#10;正解：ア&#10;ア：正しい。データクレンジングは、データの重複や誤記、表記ゆれなどを検出し、削除・修正してデータ品質を高める作業です。&#10;イ：データマイニングの説明です。大量のデータから統計学やAIを用いて有益な規則性を見つけ出す手法です。&#10;ウ：データカタログの説明です。社内のデータの所在やメタデータを整理し検索しやすくした目録です。&#10;エ：データレイクの説明です。非構造化データも含め未加工のまま一元的に格納するデータ基盤です。"
+        ></textarea>
+
+        <div class="action-row">
+          <button id="btn-generate" class="btn btn-primary btn-lg" type="button">
+            ✨ 解説から4択問題を自動生成
+          </button>
+          <button id="btn-manual-create" class="btn btn-outline" type="button">
+            ＋ 空のフォームで手動作成
+          </button>
+          <button id="btn-clear-input" class="btn btn-ghost" type="button">
+            クリア
+          </button>
+        </div>
+      </div>
+
+      <!-- 生成結果＆分野タグ設定エリア -->
+      <div id="generated-section" class="generated-section hidden">
+        <div class="card">
+          <div id="extraction-banner" class="info-banner"></div>
+
+          <h3 class="section-subtitle">2. 2027年度新制度 分野・重要タグの設定（自動推定済み）</h3>
+          <div class="taxonomy-grid">
+            <div class="form-group">
+              <label class="form-label">出題分野（3分野から1つ選択）</label>
+              <div id="create-category-group" class="category-selector"></div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">重要タグ（複数選択可・★は2027年度重点テーマ）</label>
+              <div id="create-tags-group" class="tag-selector"></div>
+              <div class="custom-tag-row">
+                <input
+                  id="custom-tag-input"
+                  type="text"
+                  class="input-sm"
+                  maxlength="24"
+                  placeholder="独自タグを追加（例：令和8年過去問）"
+                >
+                <button id="btn-add-custom-tag" class="btn btn-sm btn-outline" type="button">タグ追加</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="candidates-header">
+          <div>
+            <h3 class="section-subtitle">3. 生成された逆手問題候補（内容の微調整・複数一括保存が可能）</h3>
+            <p class="text-muted">丸暗記を防ぐため、異なる角度から作問しています。保存したい候補にチェックを入れて登録してください。</p>
+          </div>
+          <button id="btn-save-selected" class="btn btn-success btn-lg" type="button">
+            📥 チェックした問題を保存する
+          </button>
+        </div>
+
+        <div id="candidates-container" class="candidates-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ2：演習・弱点復習 ==================== -->
+    <section id="panel-quiz" class="tab-panel">
+      <!-- 出題設定画面 -->
+      <div id="quiz-setup-view" class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">演習・弱点復習モード</h2>
+            <p class="card-desc">保存した問題から条件を選んで演習します。選択肢の並び順は毎回ランダムにシャッフルされます。</p>
+          </div>
+        </div>
+
+        <div id="quiz-empty-notice" class="empty-state hidden">
+          <p class="empty-title">まだ問題が登録されていません</p>
+          <p class="empty-desc">「問題作成」タブで解説文から問題を作成するか、新制度対応のお試し問題セットを登録してすぐに演習を体験できます。</p>
+          <div class="empty-actions">
+            <button id="btn-goto-create" class="btn btn-primary" type="button">✨ 問題作成タブへ移動</button>
+            <button id="btn-load-starter" class="btn btn-outline" type="button">📦 お試し問題セット（6問）を登録</button>
+          </div>
+        </div>
+
+        <div id="quiz-config-body">
+          <div class="form-group">
+            <label class="form-label">出題モード</label>
+            <div class="mode-cards" id="quiz-mode-group">
+              <label class="mode-card active">
+                <input type="radio" name="quiz-mode" value="random" checked>
+                <span class="mode-title">🎲 ランダム出題</span>
+                <span class="mode-desc">条件に合う問題からランダムに出題</span>
+              </label>
+              <label class="mode-card">
+                <input type="radio" name="quiz-mode" value="weak">
+                <span class="mode-title">🔥 弱点復習（間違えた問題）</span>
+                <span class="mode-desc">直近不正解または正答率60%以下の問題のみ</span>
+              </label>
+              <label class="mode-card">
+                <input type="radio" name="quiz-mode" value="category">
+                <span class="mode-title">🏷️ 分野・タグ集中</span>
+                <span class="mode-desc">特定の3分野や重要タグに絞って演習</span>
+              </label>
+              <label class="mode-card">
+                <input type="radio" name="quiz-mode" value="unanswered">
+                <span class="mode-title">🆕 未解答優先</span>
+                <span class="mode-desc">まだ一度も解いていない問題のみ出題</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <div class="form-group">
+              <label class="form-label" for="quiz-filter-category">分野で絞り込み</label>
+              <select id="quiz-filter-category" class="select-input">
+                <option value="all">すべての分野（3分野すべて）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="quiz-filter-tag">重要タグで絞り込み</label>
+              <select id="quiz-filter-tag" class="select-input">
+                <option value="all">すべてのタグ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="quiz-count-select">出題数</label>
+              <select id="quiz-count-select" class="select-input">
+                <option value="5">5問</option>
+                <option value="10" selected>10問</option>
+                <option value="20">20問</option>
+                <option value="all">全問</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="quiz-start-bar">
+            <div class="target-counter">
+              条件に一致する問題：<strong id="quiz-matching-count">0</strong> 問
+            </div>
+            <button id="btn-start-quiz" class="btn btn-primary btn-lg" type="button">
+              🎯 演習スタート
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 演習プレイ画面 -->
+      <div id="quiz-play-view" class="hidden">
+        <div class="quiz-topbar">
+          <div class="quiz-progress-info">
+            <span id="quiz-progress-label" class="quiz-step-badge">第 1 / 5 問</span>
+            <span id="quiz-live-score" class="quiz-score-pill">正解 0</span>
+          </div>
+          <button id="btn-quit-quiz" class="btn btn-sm btn-ghost" type="button">✕ 演習を終了</button>
+        </div>
+        <div class="progress-track">
+          <div id="quiz-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+
+        <div class="card quiz-card">
+          <div class="quiz-meta-row">
+            <div id="quiz-question-badges" class="badge-group"></div>
+            <div id="quiz-question-history-pill" class="history-mini-pill"></div>
+          </div>
+
+          <div id="quiz-question-text" class="quiz-question-body"></div>
+
+          <div id="quiz-choices-list" class="quiz-choices"></div>
+
+          <!-- 解答後の解説＆正誤履歴パネル -->
+          <div id="quiz-feedback-panel" class="quiz-feedback hidden">
+            <div id="quiz-verdict-banner" class="verdict-banner"></div>
+
+            <div class="feedback-block">
+              <h4 class="feedback-heading">💡 この問題の解説</h4>
+              <div id="quiz-gen-explanation" class="feedback-text"></div>
+            </div>
+
+            <div class="feedback-block original-exp-block">
+              <h4 class="feedback-heading">📖 元の解説文（出典メモ）</h4>
+              <div id="quiz-orig-explanation" class="feedback-text"></div>
+            </div>
+
+            <div class="feedback-block history-detail-block">
+              <h4 class="feedback-heading">📊 この問題の正誤履歴</h4>
+              <div id="quiz-history-log" class="history-log-row"></div>
+            </div>
+
+            <div class="next-btn-wrap">
+              <button id="btn-next-question" class="btn btn-primary btn-lg" type="button">
+                次の問題へ →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 演習結果サマリー画面 -->
+      <div id="quiz-result-view" class="card hidden">
+        <div class="result-hero">
+          <h2 class="result-title">演習完了！おつかれさまでした</h2>
+          <div class="result-score-box">
+            <span id="result-rate-number" class="result-rate">0%</span>
+            <span id="result-score-detail" class="result-detail">0問中 0問正解</span>
+          </div>
+        </div>
+
+        <div id="result-review-list" class="result-review-list"></div>
+
+        <div class="action-row result-actions">
+          <button id="btn-retry-wrong" class="btn btn-danger btn-lg hidden" type="button">
+            🔥 今回間違えた問題だけ再挑戦
+          </button>
+          <button id="btn-back-to-setup" class="btn btn-primary" type="button">
+            出題設定に戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3：問題一覧・分析 ==================== -->
+    <section id="panel-list" class="tab-panel">
+      <!-- 2027年度分野別ダッシュボード -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">登録問題数</span>
+          <strong id="stat-total-questions" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">累計解答数</span>
+          <strong id="stat-total-attempts" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">全体正答率</span>
+          <strong id="stat-overall-accuracy" class="stat-value">-</strong>
+        </div>
+        <div class="stat-card stat-card-warn">
+          <span class="stat-label">要復習（弱点）</span>
+          <strong id="stat-weak-questions" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-subtitle">2027年度新制度・3分野別の習熟度</h3>
+        <div id="category-mastery-bars" class="mastery-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="list-header-row">
+          <h2 class="card-title">保存済み問題バンク</h2>
+          <span id="filtered-list-count" class="text-muted">0件表示</span>
+        </div>
+
+        <div class="filter-grid list-filters">
+          <input
+            id="list-search-input"
+            type="search"
+            class="input-text"
+            placeholder="問題文・選択肢・元の解説文から検索..."
+          >
+          <select id="list-filter-category" class="select-input">
+            <option value="all">すべての分野</option>
+          </select>
+          <select id="list-filter-tag" class="select-input">
+            <option value="all">すべてのタグ</option>
+          </select>
+          <select id="list-filter-status" class="select-input">
+            <option value="all">すべての学習状態</option>
+            <option value="weak">🔥 弱点（直近× または 60%以下）</option>
+            <option value="unanswered">🆕 未解答</option>
+            <option value="mastered">✅ 習得済み（2回以上＆80%以上）</option>
+          </select>
+        </div>
+
+        <div id="saved-questions-list" class="saved-questions-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ4：データ保存・管理 ==================== -->
+    <section id="panel-data" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title">ブラウザ自動保存ステータス（localStorage）</h2>
+        <p class="card-desc">
+          作成した問題データと正誤履歴は、外部サーバーへ送信されずお使いのブラウザ内（localStorage）に自動保存されています。
+        </p>
+        <div class="storage-info-box">
+          <div>保存問題数：<strong id="data-question-count">0</strong> 問</div>
+          <div>データ使用量：<strong id="data-storage-size">0 KB</strong></div>
+          <div>最終更新：<strong id="data-last-saved">未保存</strong></div>
+        </div>
+      </div>
+
+      <div class="data-two-col">
+        <div class="card">
+          <h3 class="section-subtitle">📤 JSONファイルへ書き出し（バックアップ）</h3>
+          <p class="card-desc">
+            すべての問題・分野タグ・正誤履歴を1つのJSONファイルとしてPC／スマホに保存します。別ブラウザへの移行や定期バックアップにご利用ください。
+          </p>
+          <button id="btn-export-json" class="btn btn-primary" type="button">
+            ⬇️ JSONバックアップをダウンロード
+          </button>
+        </div>
+
+        <div class="card">
+          <h3 class="section-subtitle">📥 JSONファイルの読み込み（復元・追加）</h3>
+          <p class="card-desc">
+            書き出したJSONファイルを読み込みます。既存の問題を残したまま統合（マージ）するか、完全に上書きするかを選べます。
+          </p>
+          <div class="import-mode-group">
+            <label class="radio-inline">
+              <input type="radio" name="import-mode" value="merge" checked>
+              既存データに統合（推奨）
+            </label>
+            <label class="radio-inline">
+              <input type="radio" name="import-mode" value="overwrite">
+              すべて上書き復元
+            </label>
+          </div>
+          <div class="import-file-row">
+            <input id="input-import-file" type="file" accept=".json,application/json" class="file-input">
+            <button id="btn-import-json" class="btn btn-outline" type="button">読み込む</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card danger-zone-card">
+        <h3 class="section-subtitle">🛠️ サンプル投入・データ初期化</h3>
+        <div class="action-row">
+          <button id="btn-add-sample-pack" class="btn btn-outline" type="button">
+            📦 2027年度新制度対応・サンプル問題（6問）を追加
+          </button>
+          <button id="btn-reset-all-history" class="btn btn-outline" type="button">
+            🔄 すべての正誤履歴だけリセット
+          </button>
+          <button id="btn-clear-all-data" class="btn btn-danger" type="button">
+            🗑️ 全問題データを削除（初期化）
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 問題編集モーダル -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="edit-modal-title" class="card-title">問題の編集</h3>
+        <button id="btn-close-modal" class="btn-icon" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-q-id">
+        <div class="form-group">
+          <label class="form-label" for="edit-q-category">分野</label>
+          <select id="edit-q-category" class="select-input"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">重要タグ</label>
+          <div id="edit-q-tags" class="tag-selector"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-q-text">問題文</label>
+          <textarea id="edit-q-text" class="textarea-md" rows="4"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">選択肢（ラジオボタンで正解を指定）</label>
+          <div id="edit-q-choices" class="edit-choices-stack"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-q-gen-exp">この問題の解説ポイント</label>
+          <textarea id="edit-q-gen-exp" class="textarea-md" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit-q-orig-exp">元の解説文</label>
+          <textarea id="edit-q-orig-exp" class="textarea-md" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-edit" class="btn btn-ghost" type="button">キャンセル</button>
+        <button id="btn-save-edit" class="btn btn-primary" type="button">変更を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dictionary.js"></script>
+  <script src="generator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
